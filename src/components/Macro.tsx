@@ -17,6 +17,17 @@ export default function Macro() {
     const video = videoRef.current!
     let target = 0
     let current = 0
+    let objectUrl: string | null = null
+    let cancelled = false
+
+    fetch('/assets/macro.mp4')
+      .then((r) => r.blob())
+      .then((blob) => {
+        if (cancelled) return
+        objectUrl = URL.createObjectURL(blob)
+        video.src = objectUrl
+        video.load()
+      })
 
     const tick = () => {
       if (!video.duration || video.readyState < 1) return
@@ -40,8 +51,10 @@ export default function Macro() {
     })
 
     return () => {
+      cancelled = true
       st.kill()
       gsap.ticker.remove(tick)
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [])
 
@@ -50,11 +63,10 @@ export default function Macro() {
       <div className="sticky top-0 h-screen overflow-hidden">
         <video
           ref={videoRef}
-          src="/assets/macro.mp4"
+          poster="/assets/macro-poster.jpg"
           className="h-full w-full object-cover"
           muted
           playsInline
-          preload="auto"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-void/70 via-transparent to-void/80" />
 
